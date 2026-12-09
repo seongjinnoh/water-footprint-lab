@@ -115,6 +115,30 @@
         </form>
         <details class="disclosure"><summary>공시 소비량 확인</summary><p><strong id="reported-consumption">16,566</strong>천 m³/년 · 수자원 공시의 ‘국내’ 행, ‘2025’ 열</p></details>
       </section>
+      <section class="card balance" aria-labelledby="scenario-title">
+        <h2 id="scenario-title">하루 물 소비 비교</h2>
+        <p class="subtext">교육용 가상 시나리오 · 단위: m³/일</p>
+        <p class="subtext">D = 직접 물 소비량<br>I = 전력 사용량(kWh/일) × 물 사용 원단위(L/kWh) ÷ 1000<br>T = D + I</p>
+        <p id="scenario-load" class="notice" role="status">시나리오 자료를 불러오는 중입니다.</p>
+        <div id="scenario-results" hidden>
+          <div style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;text-align:right">
+              <caption style="text-align:left;margin:12px 0">시나리오별 물 소비량 (m³/일)</caption>
+              <thead><tr style="border-bottom:2px solid #aab8af">
+                <th scope="col" style="text-align:left;padding:8px">시나리오</th>
+                <th scope="col" style="padding:8px">직접(D)</th>
+                <th scope="col" style="padding:8px">간접(I)</th>
+                <th scope="col" style="padding:8px">합계(T)</th>
+              </tr></thead>
+              <tbody id="scenario-table-body"></tbody>
+            </table>
+          </div>
+          <h3 style="margin-top:24px">시나리오별 물 소비량 비교</h3>
+          <p class="subtext"><span style="color:#27836b">■</span> 직접(D) · <span style="color:#397eb6">■</span> 간접(I)</p>
+          <div id="scenario-chart" role="group" aria-label="하루 물 소비량 누적 막대그래프"></div>
+          <p class="subtext">출처: data/scenarios.csv (교육용 가상 시나리오)</p>
+        </div>
+      </section>
     </section>
   </main>
 </body>
