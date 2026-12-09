@@ -209,3 +209,101 @@ byId("product-select").addEventListener("change", showProduct);
 byId("quantity").addEventListener("input", showProduct);
 loadFoods();
 loadProducts();
+
+const scenarioColumns = ["scenario", "direct_m3_day", "power_kwh_day", "water_l_kwh"];
+
+function scenarioNumber(raw, label) {
+  if (raw == null || raw.trim() === "") throw new Error(label + ": 빈칸은 허용되지 않습니다.");
+  const value = coefficient(raw, label);
+  if (value === null || !Number.isFinite(value) || value < 0) throw new Error(label + ": 0 이상의 숫자가 필요합니다.");
+  return value;
+}
+
+function renderScenarioTable(rows) {
+  const tbody = byId("scenario-table-body");
+  tbody.replaceChildren();
+  for (const row of rows) {
+    const tr = document.createElement("tr");
+    tr.style.borderBottom = "1px solid #d5ddd7";
+    [row.scenario, ...[row.D, row.I, row.T].map(n => precise.format(n))].forEach((value, i) => {
+      const cell = document.createElement(i === 0 ? "th" : "td");
+      cell.textContent = value;
+      Object.assign(cell.style, {padding:"8px", textAlign:i === 0 ? "left" : "right", fontWeight:i === 3 ? "bold" : "normal"});
+      if (i === 0) cell.scope = "row";
+      tr.append(cell);
+    });
+    tbody.append(tr);
+  }
+}
+
+function renderScenarioChart(rows) {
+  const chart = byId("scenario-chart");
+  chart.replaceChildren();
+  const scale = rows.reduce((max, row) => Math.max(max, row.T), 0) || 1;
+  for (const row of rows) {
+    const wrapper = document.createElement("div");
+    wrapper.style.margin = "14px 0";
+    const heading = document.createElement("p");
+    heading.textContent = row.scenario + " · " + precise.format(row.T) + " m³/일";
+    heading.style.overflowWrap = "anywhere";
+    const bar = document.createElement("div");
+    Object.assign(bar.style, {display:"flex", width:"100%", height:"36px", background:"#e8ede9", borderRadius:"6px", overflow:"hidden"});
+    bar.setAttribute("role", "img");
+    bar.setAttribute("aria-label", row.scenario + ": 직접 " + precise.format(row.D) + ", 간접 " + precise.format(row.I) + ", 합계 " + precise.format(row.T) + " m³/일");
+    for (const [label, value, color] of [["직접(D)", row.D, "#27836b"], ["간접(I)", row.I, "#397eb6"]]) {
+      const part = document.createElement("div");
+      const percent = value / scale * 100;
+      Object.assign(part.style, {width:percent + "%", flexShrink:"0", minWidth:"0", background:color, color:"#fff", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"13px", overflow:"hidden", whiteSpace:"nowrap"});
+      part.title = label + ": " + precise.format(value) + " m³/일";
+      if (percent >= 15) part.textContent = precise.format(value);
+      bar.append(part);
+    }
+    wrapper.append(heading, bar);
+    chart.append(wrapper);
+  }
+  const axis = document.createElement("div");
+  Object.assign(axis.style, {display:"flex", justifyContent:"space-between", borderTop:"1px solid #aab8af", paddingTop:"6px", fontSize:"12px"});
+  for (let i = 0; i <= 5; i++) {
+    const tick = document.createElement("span");
+    tick.textContent = precise.format(scale * (i / 5));
+    axis.append(tick);
+  }
+  chart.append(axis);
+  const unit = document.createElement("p");
+  unit.className = "subtext";
+  unit.style.textAlign = "right";
+  unit.textContent = "단위: m³/일";
+  chart.append(unit);
+}
+
+async function loadScenarios() {
+  const status = byId("scenario-load");
+  const results = byId("scenario-results");
+  status.hidden = false;
+  results.hidden = true;
+  try {
+    const raw = await readTable("./data/scenarios.csv", scenarioColumns);
+    const rows = raw.map((row, index) => {
+      const label = "시나리오 자료 " + (index + 1) + "번째 행";
+      const scenario = row.scenario.trim();
+      if (!scenario) throw new Error(label + ": 시나리오 이름이 비어 있습니다.");
+      const D = scenarioNumber(row.direct_m3_day, label + " direct_m3_day");
+      const power = scenarioNumber(row.power_kwh_day, label + " power_kwh_day");
+      const water = scenarioNumber(row.water_l_kwh, label + " water_l_kwh");
+      const I = power * water / 1000;
+      const T = D + I;
+      if (!Number.isFinite(I) || !Number.isFinite(T)) throw new Error(label + ": 계산 범위를 초과했습니다.");
+      return {scenario, D, I, T};
+    });
+    renderScenarioTable(rows);
+    renderScenarioChart(rows);
+    status.hidden = true;
+    results.hidden = false;
+  } catch (error) {
+    results.hidden = true;
+    status.hidden = false;
+    put("scenario-load", "시나리오 CSV를 처리하지 못했습니다. " + error.message);
+  }
+}
+
+loadScenarios();
